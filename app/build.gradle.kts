@@ -40,6 +40,9 @@ android {
         }
     }
     buildTypes {
+        debug {
+            applicationIdSuffix = ".localmcp"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true

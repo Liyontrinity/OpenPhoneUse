@@ -54,7 +54,12 @@ class Connectors(
     /** Adds a server (by URL, optionally a pasted bearer token) and checks it answers; returns its tool count. */
     suspend fun addServer(url: String, token: String?, preset: String? = null, name: String? = null): Pair<McpServer, Int> {
         val clean = url.trim()
-        if (!isAllowedUrl(clean)) throw McpException(tr("The address must start with https://", "주소는 https://로 시작해야 해요"))
+        if (!isAllowedUrl(clean)) throw McpException(
+            tr(
+                "Use https://, or http:// only for localhost / 127.0.0.1",
+                "https:// 또는 localhost / 127.0.0.1 주소만 사용할 수 있어요"
+            )
+        )
         store.load()
         val taken = store.servers.value.map { it.name }.toSet()
         val base = McpRegistry.part(name ?: preset ?: McpRegistry.serverName(clean), "server").lowercase().take(24)
@@ -205,7 +210,14 @@ class Connectors(
         /** MCP servers are reached over https only (the app allows no cleartext traffic). */
         fun isAllowedUrl(url: String): Boolean {
             val u = url.trim().toHttpUrlOrNull() ?: return false
-            return u.isHttps && u.host.isNotEmpty() && u.username.isEmpty() && u.password.isEmpty()
+            val secure = u.isHttps
+            val localLoopback = u.scheme == "http" &&
+                (u.host == "127.0.0.1" || u.host == "localhost")
+
+            return (secure || localLoopback) &&
+                u.host.isNotEmpty() &&
+                u.username.isEmpty() &&
+                u.password.isEmpty()
         }
     }
 }
